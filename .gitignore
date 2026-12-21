@@ -1,0 +1,26 @@
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# C++
+*.o
+*.exe
+*.dll
+
+# Database
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+
+# Test files
+test.txt
+
+# VS Code
+.vscode/
+
+# System
+.DS_Store
+Thumbs.db
