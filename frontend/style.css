@@ -1,0 +1,272 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #0b1120;
+    color: #e5e7eb;
+    min-height: 100vh;
+}
+
+.container {
+    width: 90%;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* Шапка */
+
+.header {
+    background: #111827;
+    border-bottom: 1px solid #263244;
+    padding: 20px 0;
+}
+
+.header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.logo-icon {
+    background: #2563eb;
+    color: white;
+    padding: 13px;
+    border-radius: 12px;
+    font-weight: bold;
+}
+
+.logo h1 {
+    font-size: 22px;
+}
+
+.logo p {
+    color: #94a3b8;
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.connection-status {
+    color: #86efac;
+    font-size: 14px;
+}
+
+.status-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    background: #22c55e;
+    border-radius: 50%;
+    margin-right: 7px;
+}
+
+/* Приветственный блок */
+
+.welcome {
+    padding: 35px 0 25px;
+}
+
+.welcome h2 {
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.welcome p {
+    color: #94a3b8;
+}
+
+/* Общие секции */
+
+.add-section,
+.monitor-section,
+.history-section {
+    background: #111827;
+    border: 1px solid #263244;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+h2 {
+    font-size: 19px;
+    margin-bottom: 18px;
+}
+
+/* Добавление файла */
+
+.add-form {
+    display: flex;
+    gap: 12px;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 13px;
+    color: white;
+    outline: none;
+}
+
+input:focus {
+    border-color: #3b82f6;
+}
+
+button {
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    background: #2563eb;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+.secondary-button {
+    background: #334155;
+}
+
+.secondary-button:hover {
+    background: #475569;
+}
+
+.message {
+    margin-top: 12px;
+    font-size: 14px;
+}
+
+/* Заголовки секций */
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+/* Таблицы */
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+th,
+td {
+    padding: 14px 12px;
+    text-align: left;
+    border-bottom: 1px solid #263244;
+    font-size: 14px;
+}
+
+th {
+    color: #94a3b8;
+    font-weight: 600;
+}
+
+td {
+    color: #d1d5db;
+}
+
+.empty-message {
+    color: #94a3b8;
+    padding: 15px 0;
+}
+
+/* Статусы */
+
+.status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status-unchanged {
+    background: #14532d;
+    color: #86efac;
+}
+
+.status-modified {
+    background: #7f1d1d;
+    color: #fca5a5;
+}
+
+.status-deleted {
+    background: #713f12;
+    color: #fde68a;
+}
+
+.status-error {
+    background: #7f1d1d;
+    color: #fca5a5;
+}
+
+/* Кнопка удаления */
+
+.delete-button {
+    background: #991b1b;
+    padding: 8px 12px;
+    font-size: 12px;
+}
+
+.delete-button:hover {
+    background: #b91c1c;
+}
+
+/* Подвал */
+
+.footer {
+    text-align: center;
+    padding: 25px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* Мобильная версия */
+
+@media (max-width: 700px) {
+    .header-content,
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .add-form {
+        flex-direction: column;
+    }
+
+    .welcome h2 {
+        font-size: 23px;
+    }
+
+    .add-section,
+    .monitor-section,
+    .history-section {
+        padding: 16px;
+    }
+}
