@@ -42,7 +42,6 @@
                     id="filePath"
                     placeholder="Введите полный путь к файлу"
                 >
-
                 <button id="addFileButton">Добавить</button>
             </div>
 
@@ -59,6 +58,42 @@
 
             <div id="filesContainer">
                 <p class="empty-message">Загрузка файлов...</p>
+            </div>
+        </section>
+
+        <section class="add-section">
+            <h2>Добавить папку</h2>
+
+            <div class="add-form">
+                <input
+                    type="text"
+                    id="directoryPath"
+                    placeholder="Введите полный путь к папке"
+                >
+                <button id="addDirectoryButton">Добавить папку</button>
+            </div>
+
+            <p id="directoryMessage" class="message"></p>
+        </section>
+
+        <section class="monitor-section">
+            <div class="section-header">
+                <h2>Отслеживаемые папки</h2>
+                <button id="checkDirectoriesButton" class="secondary-button">
+                    Проверить все папки
+                </button>
+            </div>
+
+            <div id="directoriesContainer">
+                <p class="empty-message">Загрузка папок...</p>
+            </div>
+        </section>
+
+        <section class="alerts-section">
+            <h2>Уведомления об изменениях</h2>
+
+            <div id="alertsContainer">
+                <p class="empty-message">Загрузка уведомлений...</p>
             </div>
         </section>
 
