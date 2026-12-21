@@ -5,7 +5,7 @@ from pathlib import Path
 # Путь к корню проекта
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
-# Путь к файлу базы данных
+# Путь к базе данных
 DATABASE_PATH = PROJECT_DIR / "database" / "fim.db"
 
 
@@ -38,6 +38,31 @@ def initialize_database():
                 saved_hash TEXT,
                 current_hash TEXT,
                 checked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        # Таблица отслеживаемых папок
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS monitored_directories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                directory_path TEXT NOT NULL UNIQUE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        # Таблица файлов внутри отслеживаемых папок
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS directory_files (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                directory_id INTEGER NOT NULL,
+                file_path TEXT NOT NULL,
+                sha256 TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(directory_id, file_path),
+                FOREIGN KEY (directory_id)
+                    REFERENCES monitored_directories(id)
+                    ON DELETE CASCADE
             )
         """)
 
