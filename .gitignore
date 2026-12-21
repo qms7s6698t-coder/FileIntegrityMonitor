@@ -24,3 +24,6 @@ test.txt
 # System
 .DS_Store
 Thumbs.db
+# FIM test directories
+test_directory/
+test_directory_2/

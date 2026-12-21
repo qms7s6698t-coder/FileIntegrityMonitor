@@ -15,6 +15,23 @@ FIM_PATH = PROJECT_DIR / "fim.exe"
 # Путь к библиотекам MSYS2
 MSYS2_BIN = Path(r"C:\msys64\ucrt64\bin")
 
+def calculate_file_hash(file_path):
+    """Вычисляет SHA-256 файла с помощью C++ программы."""
+
+    env = os.environ.copy()
+    env["PATH"] = str(MSYS2_BIN) + os.pathsep + env.get("PATH", "")
+
+    result = subprocess.run(
+        [str(FIM_PATH), str(file_path)],
+        capture_output=True,
+        text=True,
+        check=True,
+        env=env
+    )
+
+    return result.stdout.strip()
+
+
 
 @app.route("/")
 def home():
@@ -130,6 +147,203 @@ def monitor_file():
                      f"C++ program exited with code {error.returncode}"
         }), 500
 
+@app.route("/monitor_directory", methods=["POST"])
+def monitor_directory():
+    data = request.get_json()
+
+    if not data or "path" not in data:
+        return jsonify({"error": "Directory path is required"}), 400
+
+    directory_path = Path(data["path"])
+
+    if not directory_path.is_dir():
+        return jsonify({"error": "Directory not found"}), 404
+
+    resolved_path = str(directory_path.resolve())
+
+    with get_connection() as connection:
+        existing = connection.execute(
+            "SELECT id FROM monitored_directories WHERE directory_path = ?",
+            (resolved_path,)
+        ).fetchone()
+
+    if existing is not None:
+        return jsonify({
+            "status": "error",
+            "message": "Directory is already being monitored"
+        }), 409
+
+    try:
+        files = [
+            file for file in directory_path.rglob("*")
+            if file.is_file()
+        ]
+
+        with get_connection() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO monitored_directories (directory_path)
+                VALUES (?)
+                """,
+                (resolved_path,)
+            )
+
+            directory_id = cursor.lastrowid
+
+            for file in files:
+                file_path = str(file.resolve())
+                file_hash = calculate_file_hash(file_path)
+
+                connection.execute(
+                    """
+                    INSERT INTO directory_files (
+                        directory_id, file_path, sha256
+                    )
+                    VALUES (?, ?, ?)
+                    """,
+                    (directory_id, file_path, file_hash)
+                )
+
+        return jsonify({
+            "status": "success",
+            "message": "Directory added to monitoring",
+            "directory_id": directory_id,
+            "path": resolved_path,
+            "files_count": len(files)
+        })
+
+    except (subprocess.CalledProcessError, OSError) as error:
+        return jsonify({
+            "status": "error",
+            "message": str(error)
+        }), 500
+
+
+
+@app.route("/check_directories", methods=["GET"])
+def check_directories():
+    with get_connection() as connection:
+        directories = connection.execute(
+            """
+            SELECT id, directory_path
+            FROM monitored_directories
+            """
+        ).fetchall()
+
+    all_results = []
+
+    for directory_id, directory_path in directories:
+        root = Path(directory_path)
+
+        with get_connection() as connection:
+            saved_files = connection.execute(
+                """
+                SELECT file_path, sha256
+                FROM directory_files
+                WHERE directory_id = ?
+                """,
+                (directory_id,)
+            ).fetchall()
+
+        saved_hashes = {
+            file_path: saved_hash
+            for file_path, saved_hash in saved_files
+        }
+
+        current_files = {}
+
+        if root.is_dir():
+            for file in root.rglob("*"):
+                if file.is_file():
+                    file_path = str(file.resolve())
+
+                    try:
+                        current_files[file_path] = calculate_file_hash(file_path)
+                    except (subprocess.CalledProcessError, OSError):
+                        continue
+
+        for file_path, current_hash in current_files.items():
+            saved_hash = saved_hashes.get(file_path)
+
+            if saved_hash is None:
+                status = "new"
+
+                with get_connection() as connection:
+                    connection.execute(
+                        """
+                        INSERT INTO directory_files (
+                            directory_id, file_path, sha256
+                        )
+                        VALUES (?, ?, ?)
+                        """,
+                        (directory_id, file_path, current_hash)
+                    )
+
+            elif current_hash != saved_hash:
+                status = "modified"
+
+                with get_connection() as connection:
+                    connection.execute(
+                        """
+                        UPDATE directory_files
+                        SET sha256 = ?, updated_at = CURRENT_TIMESTAMP
+                        WHERE directory_id = ? AND file_path = ?
+                        """,
+                        (current_hash, directory_id, file_path)
+                    )
+
+            else:
+                status = "unchanged"
+
+            with get_connection() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO check_history (
+                        file_path, status, saved_hash, current_hash
+                    )
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (file_path, status, saved_hash, current_hash)
+                )
+
+            all_results.append({
+                "directory_id": directory_id,
+                "path": file_path,
+                "status": status,
+                "saved_hash": saved_hash,
+                "current_hash": current_hash
+            })
+
+        for file_path, saved_hash in saved_hashes.items():
+            if file_path not in current_files:
+                status = "deleted"
+
+                with get_connection() as connection:
+                    connection.execute(
+                        """
+                        INSERT INTO check_history (
+                            file_path, status, saved_hash, current_hash
+                        )
+                        VALUES (?, ?, ?, NULL)
+                        """,
+                        (file_path, status, saved_hash)
+                    )
+
+                all_results.append({
+                    "directory_id": directory_id,
+                    "path": file_path,
+                    "status": status,
+                    "saved_hash": saved_hash,
+                    "current_hash": None
+                })
+
+    return jsonify({
+        "status": "success",
+        "checked_directories": len(directories),
+        "results": all_results
+    })
+
+
 @app.route("/check", methods=["GET"])
 def check_files():
     with get_connection() as connection:
@@ -202,6 +416,34 @@ def check_files():
         "results": results
     })
 
+
+@app.route("/directories", methods=["GET"])
+def get_monitored_directories():
+    with get_connection() as connection:
+        records = connection.execute(
+            """
+            SELECT id, directory_path, created_at
+            FROM monitored_directories
+            ORDER BY id
+            """
+        ).fetchall()
+
+    directories = []
+
+    for record in records:
+        directories.append({
+            "id": record[0],
+            "path": record[1],
+            "created_at": record[2]
+        })
+
+    return jsonify({
+        "status": "success",
+        "count": len(directories),
+        "directories": directories
+    })
+
+
 @app.route("/files", methods=["GET"])
 def get_monitored_files():
     with get_connection() as connection:
@@ -229,6 +471,8 @@ def get_monitored_files():
         "count": len(files),
         "files": files
     })
+
+
 
 @app.route("/unmonitor/<int:file_id>", methods=["DELETE"])
 def unmonitor_file(file_id):
